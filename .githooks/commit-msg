@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Enforce cAIve commit message style — see docs/commit-messages.md
+
+set -euo pipefail
+
+msg_file=$1
+subject=$(sed -n '1p' "$msg_file" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+body=$(sed '1d;/^[[:space:]]*#/d;/^[[:space:]]*$/d' "$msg_file" | sed '/./,$!d')
+
+# Allow git-generated merge/revert/squash messages
+case $subject in
+  Merge*|Revert*|Squashed*) exit 0 ;;
+esac
+
+if [[ -z $subject ]]; then
+  echo "commit-msg: rejected — empty subject. Read docs/commit-messages.md." >&2
+  exit 1
+fi
+
+if printf '%s\n' "$subject" | grep -qE '^(feat|fix|chore|docs|style|refactor|test|ci|build|perf|wip)(\([^)]+\))?:'; then
+  echo "commit-msg: rejected — conventional prefix detected. cAIve voice only. See docs/commit-messages.md." >&2
+  exit 1
+fi
+
+if [[ ${#subject} -lt 12 ]]; then
+  echo "commit-msg: rejected — subject too short. Say what the science did." >&2
+  exit 1
+fi
+
+if [[ -z $body ]]; then
+  echo "commit-msg: rejected — body required (what changed + why). See docs/commit-messages.md." >&2
+  exit 1
+fi
+
+exit 0
